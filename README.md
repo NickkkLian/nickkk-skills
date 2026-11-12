@@ -1,14 +1,13 @@
 # nickkk-skills
 
-Agent skills for Claude Code. Each one hands back something you can open and check, not a message that says "done":
+Agent skills for Claude Code and OpenAI Codex. Each one hands back something you can open:
 
 <table>
 <tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-data-story"><img src="gallery/results/nk-data-story.png" alt="nk-data-story: a one-page report: the headline is the conclusion, each number is followed by its rows, window and filter" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-data-story">nk-data-story</a></b><br>A spreadsheet in, one page out: the headline is the conclusion, and every number shows the rows it was computed on.</td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-two-brain"><img src="gallery/results/nk-two-brain.png" alt="nk-two-brain: two judge runs on the same build: run 1 gives 4 supported and 2 insufficient, run 2 gives 6 supported" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-two-brain">nk-two-brain</a></b><br>Codex builds, your own checks re-run, and a run that did no building judges every claim. Here the same judge ran twice on one build.</td></tr>
 </table>
 
-The other 12 are below, by what you want to do: more things to make, checks that turn an agent's "done" into evidence,
-guards for git, and handoffs between agents. Every skill is its own repository; this one is the
-directory and the plugin marketplace.
+The other 12 are below, by what you want to do: work with numbers, check an agent's work, guard a repository, and
+write and present. Every skill is its own repository; this one is the directory and the plugin marketplace.
 
 ![The searchable nickkk-skills catalogue with assistant-specific install commands](docs/screenshot-catalogue.png)
 
@@ -56,7 +55,7 @@ When an agent says done, tested or unchanged, these turn the claim into evidence
 Stop a destructive command or a whole-file reformat before it lands.
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-git-guardrail-hook"><img src="gallery/nk-git-guardrail-hook.gif" alt="nk-git-guardrail-hook demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-git-guardrail-hook">nk-git-guardrail-hook</a></b> · discipline<br>Stops before force push, mass delete, repo-gone-public and curl|sh; five of its seven prompts name the incident behind the rule.<br><code>git clone https://github.com/NickkkLian/nk-git-guardrail-hook ~/.claude/skills/nk-git-guardrail-hook</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-indent-guard"><img src="gallery/nk-indent-guard.gif" alt="nk-indent-guard demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-indent-guard">nk-indent-guard</a></b> · discipline<br>A one-line JSON edit that re-indented the whole file no longer reaches the commit.<br><code>git clone https://github.com/NickkkLian/nk-indent-guard ~/.claude/skills/nk-indent-guard</code></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-git-guardrail-hook"><img src="gallery/nk-git-guardrail-hook.gif" alt="nk-git-guardrail-hook demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-git-guardrail-hook">nk-git-guardrail-hook</a></b> · discipline<br>Stops before force push, mass delete, repo-gone-public and curl|sh.<br><code>git clone https://github.com/NickkkLian/nk-git-guardrail-hook ~/.claude/skills/nk-git-guardrail-hook</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-indent-guard"><img src="gallery/nk-indent-guard.gif" alt="nk-indent-guard demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-indent-guard">nk-indent-guard</a></b> · discipline<br>A one-line JSON edit that re-indented the whole file no longer reaches the commit.<br><code>git clone https://github.com/NickkkLian/nk-indent-guard ~/.claude/skills/nk-indent-guard</code></td></tr>
 </table>
 
 - [nk-git-guardrail-hook](https://github.com/NickkkLian/nk-git-guardrail-hook): A PreToolUse hook for Claude Code that stops before seven risky git and shell commands — force push, git add -A in a shared checkout, making a repo public, pushing while behind the remote, a push that records a mass deletion, a recursive rm on the home folder or the filesystem root, a download run straight in a shell.
