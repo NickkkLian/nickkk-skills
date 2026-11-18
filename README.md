@@ -6,8 +6,7 @@ Agent skills for Claude Code and OpenAI Codex. Each one hands back something you
 <tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-data-story"><img src="gallery/results/nk-data-story.png" alt="nk-data-story: a one-page report: the headline is the conclusion, each number is followed by its rows, window and filter" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-data-story">nk-data-story</a></b><br>A spreadsheet in, one page out: the headline is the conclusion, and every number shows the rows it was computed on.</td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-two-brain"><img src="gallery/results/nk-two-brain.png" alt="nk-two-brain: two judge runs on the same build: run 1 gives 4 supported and 2 insufficient, run 2 gives 6 supported" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-two-brain">nk-two-brain</a></b><br>Codex builds, your own checks re-run, and a run that did no building judges every claim. Here the same judge ran twice on one build.</td></tr>
 </table>
 
-The other 12 are below, by what you want to do: work with numbers, check an agent's work, guard a repository, and
-write and present. Every skill is its own repository; this one is the directory and the plugin marketplace.
+The other 12 are below. Every skill is its own repository; this one is the directory and the plugin marketplace.
 
 ![The searchable nickkk-skills catalogue with assistant-specific install commands](docs/screenshot-catalogue.png)
 
@@ -109,7 +108,7 @@ Without opening a session, the same two steps work from a shell: `claude plugin 
 
 <img src="gallery/panel-route/panel-route.gif" alt="Adding the marketplace and installing a skill in the desktop app" width="640">
 
-<sub>Recorded on 2026-09-16, when the marketplace listed ten skills, all at version 0.1.0; it lists more now. The repository list in this recording shows the recorder's own repositories because a GitHub account is connected; yours will show yours. Type the full name as in step 4.</sub>
+<sub>Recorded on 2026-09-16; the marketplace lists more skills now. The repository list shows the recorder's own repositories because a GitHub account is connected; yours will show yours. Type the full name as in step 4.</sub>
 
 1. In the chat box, type `/plugin marketplace` and press Enter (or open **Settings → Customize → Plugins**). The **Plugins** panel opens.
    <br><img src="gallery/panel-route/step1-type-plugin-marketplace.png" alt="/plugin marketplace typed in the chat box" width="480">
@@ -183,11 +182,8 @@ script, including helpers, and requires each to be referenced in `SKILL.md`.
 
 - Every skill is one folder: a `SKILL.md` that says when to use it and where its rules came from, Python scripts
   that need only the standard library (two nk-post-kit scripts also need Pillow), and reference files such as
-  formats, checklists and worked examples; for several skills they also record the incidents or review rounds
-  behind the rules.
-- Every script ships a `--selftest`; each skill's README says which of them were broken on purpose before
-  publishing to prove they react.
-- Each skill lives in its own repository; this one is the directory, the plugin marketplace and the shared lint.
+  formats, checklists and worked examples.
+- Every script ships a `--selftest`.
 - Every SKILL.md ends with a Provenance section that says where its rules came from; for most skills that is
   the incidents or review rounds behind them. Two guardrail rules (a recursive `rm` on the home folder, `curl | sh`) have
   no recorded incident; their prompts say why the step is irreversible or dangerous.
