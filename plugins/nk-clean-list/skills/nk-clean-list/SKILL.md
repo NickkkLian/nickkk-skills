@@ -32,7 +32,9 @@ pairs separate. It does not verify identities or deliverability.
 3. Read the printed counts and `audit.json`. Check `values_needing_review` and
    `uncertain`, and check `warnings` and each source's `column_role_evidence` before
    summarizing. If the run warns that no name column was found, lead with that
-   limitation; do not describe zero merges as a completed person deduplication.
+   limitation; do not describe zero merges as a completed person deduplication. If it warns that
+   a column looks like phone numbers but was not used, tell the user which one and ask
+   whether it holds phones; if so, rename it to `Phone` in a copy and run again.
    Report the counted equation, the number of pairs
    to check, and links to `clean.xlsx`, `report.html`, and `audit.json`.
    The report opens its first merge automatically. If no merges occurred, say so.

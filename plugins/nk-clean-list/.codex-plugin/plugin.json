@@ -1,6 +1,6 @@
 {
   "name": "nk-clean-list",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reconcile messy CSV or XLSX contact exports into a clean workbook, an offline HTML report, and a row-by-row JSON audit.",
   "author": {
     "name": "Nick Lian",

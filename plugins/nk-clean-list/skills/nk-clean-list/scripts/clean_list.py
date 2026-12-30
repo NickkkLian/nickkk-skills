@@ -41,9 +41,18 @@ def present(value):
     return nfkc(value).strip().lower() not in EMPTY
 
 
+# Letters whose stroke has no Unicode decomposition, and the letter forms of the apostrophe.
+STROKES = str.maketrans({'ø': 'o', 'ł': 'l', 'đ': 'd', 'ħ': 'h', 'ŧ': 't', 'ı': 'i', '\u02bb': "'", '\u02bc': "'"})
+
+
 def fold(value):
     return ''.join(c for c in unicodedata.normalize('NFKD', nfkc(value).casefold())
-                   if not unicodedata.combining(c))
+                   if not unicodedata.combining(c)).translate(STROKES)
+
+
+def identifier_text(value):
+    """Width-normalized text without invisible format characters (direction marks, zero-width, BOM)."""
+    return ''.join(c for c in nfkc(value) if unicodedata.category(c) != 'Cf')
 
 
 def key(value):
@@ -168,13 +177,20 @@ def name_relation(a, b):
 EMAIL = re.compile(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}", re.I)
 
 
+EMAIL_QUOTES = {"''", '""', '“”', '‘’', '„“', '«»'}
+
+
 def emails(value):
-    text = re.sub(r'(?i)mailto:', '', nfkc(value).strip()).lower()
+    text = re.sub(r'(?i)mailto:', '', identifier_text(value).strip()).lower()
     good, bad = [], []
     for item in re.split(r'[;,\s]+', text):
         if not present(item):
             continue
         item = item.strip('<>')
+        if len(item) > 2 and item[0] + item[-1] in EMAIL_QUOTES:
+            item = item[1:-1]
+        if item.endswith('.'):
+            item = item[:-1]
         if EMAIL.fullmatch(item) and '..' not in item:
             good.append(item)
         else:
@@ -186,27 +202,131 @@ def phone_text(digits, extension):
     return digits + (' x' + extension if extension else '')
 
 
+# Dates, year ranges and ranges of dates, written with hyphens, dots or spaces.
+_YEAR, _GAP = r'(?:1[89]|20)\d\d', r'\s*[-.\s]\s*'
+_MONTH, _DAY = r'(?:0?[1-9]|1[0-2])', r'(?:0?[1-9]|[12]\d|3[01])'
+_DATE = (r'(?:{y}(?:{g}{m}{g}{d}|{g}\d\d?|\d\d)?|(?:{d}{g})?{m}{g}{y}|{m}{g}{d}{g}{y})(?:\s+\d\d?(?:\.?\d\d){{1,2}})?'
+         .format(y=_YEAR, g=_GAP, m=_MONTH, d=_DAY))
+DATES = re.compile(_DATE + '(?:' + _GAP + _DATE + ')*' + r'|\d\d?([.-])\d\d?\1\d\d\s+\d\d?\.?\d\d')  # or 01.12.26 14.30
+# A number with decimals. 555.0134 and 0161.4960000 are dotted phones, not decimals.
+DECIMAL = re.compile(r'(?!\d{3}\.\d{4}$)(?:0|[1-9]\d*)\.\d+')
+DECIMAL_PAIR = re.compile(r'[-+]?\d+\.\d+(?:\s*[-+]\s*|\s+)\d+\.\d+')
+# A complete North American number followed by more digits: a range, an unnamed extension or a second number.
+OVERLONG = re.compile(r'(?:(?:\+?1[-. ]*)?\(?[2-9]\d\d\)?[-. ]*[2-9]\d\d[-. ]*\d{4}\s*[-. ]\s*\d{1,4}|[2-9]\d\d[-. ]\d{4}\s*[-. ]\s*(?:\d\d?|[2-9]\d\d[-. ]\d{4}))')
+# Too short to be a phone on its own: the other half of a range, an area code, a tel: parameter.
+FRAGMENT = re.compile(r'[\s+().-]*(?:\d[\s+().-]*){1,6}|\s*[a-z][a-z-]*=.*', re.I)
+EXTENSION = r'(?:ext\.?|extension|x|#|分机)\s*[=:]?\s*(\d+)\s*'
+
+
+def digits_of(text):
+    return ''.join(c for c in text if c.isdigit())
+
+
+def exported_number(text):
+    """Text of a phone that a program wrote as a number (6045550134.0 or 6.045550134E+09).
+
+    None when a trailing .0 can be neither dropped nor read as part of the phone."""
+    decimal_zeros = re.fullmatch(r'(.*\d)\.(0+)', text)
+    if decimal_zeros:
+        head, zeros = decimal_zeros.groups()
+        long_enough = '.' not in head and len(digits_of(head)) >= 10
+        if re.fullmatch(r'\+?\d{7,15}', head) or (zeros == '0' and long_enough):
+            return head
+        # Real phones can end in a group of zeros: (604) 555.0000 or 01.23.45.67.00.
+        if zeros == '0' or long_enough or (zeros == '00' and not re.search(r'(?<!\d)\d\d$', head)):
+            return None
+    number = re.fullmatch(r'(\d)\.(\d+)E\+?(\d+)', text, re.I)
+    # Only when every digit is written; a shortened exponent has lost digits.
+    if number and len(number.group(2)) == int(number.group(3)):
+        return number.group(1) + number.group(2)
+    return text
+
+
+def dash_range(text):
+    """True for 604-555-0134–36 and 555-0134 – 555-0139: a dash after a number that is already complete."""
+    if any(len(digits_of(re.sub('^00', '', text[:dash.start()]))) >= 7 and len(digits_of(text[dash.end():])) >= 7
+           for dash in re.finditer(r'–|\s-\s', text)):
+        return True
+    found = re.fullmatch(r'(.*?(\d+))\s*–\s*(\d+)', text)
+    if not found:
+        return False
+    head, last_group, tail = found.groups()
+    return len(tail) < len(last_group) or ('–' not in head and len(digits_of(head)) >= 10)
+
+
+def phone_cells(value):
+    """Split a cell into (text, parsed); parsed is (digits, extension, base) or None if it is not a phone."""
+    # An extension stays with its number: tel:+16045550134;ext=12
+    text = re.sub(r'[;\n/][^\S\n]*(?=' + EXTENSION + r'(?:$|[;\n/]))', ' ', identifier_text(value), flags=re.I)
+    parts = []
+    separator = ''
+    for piece in re.split(r'([;\n/])', text):
+        if piece in (';', '\n', '/'):
+            separator = piece
+        elif present(piece):
+            # Never use half of 604-555-0134/36 or 030/1234567 as if it were the whole phone.
+            if parts and (FRAGMENT.fullmatch(piece) or FRAGMENT.fullmatch(parts[-1])):
+                parts[-1] += separator + piece.strip()
+            else:
+                parts.append(piece.strip())
+    return [(part, read_phone(part)) for part in parts]
+
+
+def read_phone(part):
+    part = ''.join('–' if c != '-' and (unicodedata.category(c) == 'Pd' or c == '\u2212') else c for c in part)
+    part = re.sub(r"^(?:tel:|')\s*", '', re.sub(r'\s+', ' ', part), flags=re.I)
+    ext = re.search(EXTENSION + '$', part, re.I)
+    base = exported_number((part[:ext.start()] if ext else part).strip())
+    if base is None or len(base) > 60 or dash_range(base):
+        return None
+    base = base.replace('–', '-')
+    digits = digits_of(base)
+    if re.search(r'[^\d\s+().\-]', base) or not 7 <= len(digits) <= 15 or base.startswith('-'):
+        return None
+    if any(form.fullmatch(base) for form in (DATES, DECIMAL, DECIMAL_PAIR, OVERLONG)):
+        return None
+    return digits, ext.group(1) if ext else '', base
+
+
 def phones(value, plus=None):
     # plus, when given, collects the forms a source wrote with an explicit country code (+ or 00).
     out, bad = [], []
-    for part in re.split(r'[;\n/]+', nfkc(value)):
-        part = part.strip()
-        if not present(part):
+    for part, parsed in phone_cells(value):
+        if not parsed:
+            bad.append(part)
             continue
-        ext = re.search(r'(?:ext\.?|extension|x|#|分机)\s*(\d+)\s*$', part, re.I)
-        extension = ext.group(1) if ext else ''
-        base = part[:ext.start()] if ext else part
-        base = re.sub(r'^00', '+', base.strip())
+        _, extension, base = parsed
+        base = re.sub(r'^00', '+', base)
         # Explicit +country (0) trunk notation.
         base = re.sub(r'^(\+\d{1,3})\s*\(0\)', r'\1', base)
-        digits = ''.join(c for c in base if c.isdigit())
-        if re.search(r'[^\d\s+().\-]', base) or not 7 <= len(digits) <= 15:
+        digits = digits_of(base)
+        if not 7 <= len(digits) <= 15:
             bad.append(part)
-        else:
-            out.append((digits, extension))
-            if plus is not None and re.match(r'\(?\s*\+', base):
-                plus.add(phone_text(digits, extension))
+            continue
+        out.append((digits, extension))
+        if plus is not None and re.match(r'\(?\s*\+', base):
+            plus.add(phone_text(digits, extension))
     return sorted(set(out)), bad
+
+
+# Written forms that ids, amounts, dates and postal codes normally do not have.
+PHONE_FORMS = [re.compile(form) for form in (
+    r'\+(?!\d+\.\d+$)(?:1(?:\D*\d){10}|[2-9](?:\D*\d){9,14})',        # +44 7700 900163
+    r'00[1-9]\d{0,2}[ (](?:\D*\d){7,}',                               # 0044 7700 900163
+    r'(?:1[-. ]?)?\((?=(?:\D*\d){10})\d{2,5}\)\s*\d[\d .-]*',         # (604) 555-0134
+    r'(?:1[-. ])?[2-9]\d\d[-. ][2-9]\d\d[-. ]\d{4}',                  # 604-555-0134
+    r'(?=(?:\D*\d){10,11}$)0[1-9]\d*(?:[-. ]+\d+)+',                  # 07700 900163
+    r'(?:86[- ])?1[3-9]\d[- ]\d{4}[- ]\d{4}')]                        # 138 0013 8000
+# Accents are folded first: Téléphone, Teléfono, Móvil. Not phonetic.
+PHONE_WORDS = re.compile(r'phone(?!t)|telefon|(?<![a-z])(?:tele?|cell|mobiles?|movil|portable|handy|whatsapp)(?![a-z])|电话|電話|手机|手機|联系方式|聯繫方式')
+UNUSED_PHONES = 'values look like phones but may be ids or amounts under this heading; not used'
+
+
+def written_as_phone(value):
+    """A phone by its written form alone, without help from the column name."""
+    parts = phone_cells(value)
+    return bool(parts) and all(parsed and (part.lower().startswith('tel:') or any(form.fullmatch(parsed[2]) for form in PHONE_FORMS))
+                               for part, parsed in parts)
 
 
 def same_phone(a, b, ignore_extension=False):
@@ -228,7 +348,7 @@ ALIASES = {
     'first': ['first', 'first name', 'given name', 'forename', '名'],
     'last': ['last', 'last name', 'family name', 'surname', '姓'],
     'email': ['email', 'email address', 'e-mail', 'e-mail address', 'email 1', 'email 2', 'work email', 'personal email', '邮箱', '电子邮件', '电邮', '邮箱 Email'],
-    'phone': ['phone', 'phone number', 'telephone', 'tel', 'mobile', 'mobile number', 'mobile #', 'cell', 'cell phone', 'work phone', 'home phone', 'phone 1', 'phone 2', '电话', '手机', '联系电话', '手机 Phone', '电话 Phone'],
+    'phone': ['phone', 'phone number', 'telephone', 'tel', 'mobile', 'mobile number', 'mobile #', 'cell', 'cell phone', 'contact number', 'work phone', 'home phone', 'phone 1', 'phone 2', '电话', '手机', '联系电话', '手机 Phone', '电话 Phone'],
     'organisation': ['company', 'company name', 'organization', 'organisation', 'organization name', 'organisation name', 'business', '单位', '公司', '机构', '公司 Company', '单位 Company']
 }
 HEADER_MAP = {key(label): kind for kind, labels in ALIASES.items() for label in labels}
@@ -460,8 +580,6 @@ def value_shapes(value):
     good_emails, bad_emails = emails(text)
     if good_emails and not bad_emails:
         return {'email'}
-    if re.fullmatch(r'\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[ T].*)?|\d{1,2}[-/]\d{1,2}[-/]\d{4}', text):
-        return result
     good_phones, bad_phones = phones(text)
     if good_phones and not bad_phones:
         return {'phone'}
@@ -515,6 +633,17 @@ def infer_column_roles(values, header_values, labels):
             for shape in ('email', 'phone', 'organisation'):
                 if shape == 'organisation' and header_role in ('name', 'first', 'last'):
                     continue
+                if shape == 'phone' and header_role != 'phone':
+                    # A phone word decides, unless the values are labels or extensions (Phone 1 - Label).
+                    if PHONE_WORDS.search(fold(final_label)) and any(len(digits_of(nfkc(value))) >= 7 for value in sample):
+                        role, reason = 'phone', 'phone word in the heading'
+                        break
+                    written = sum(written_as_phone(value) for value in sample)
+                    if 2 * tallies['phone'] >= len(sample) and not (tallies['phone'] >= threshold and 2 * written >= tallies['phone']):
+                        reason = UNUSED_PHONES
+                        if tallies['phone'] >= threshold and role != 'email':
+                            role = None  # numbers are no name or organisation either
+                        break
                 if tallies[shape] >= threshold:
                     role, reason = shape, 'inferred from %d of %d nonempty values' % (tallies[shape], len(sample))
                     break
@@ -627,7 +756,9 @@ def normalize_row(values, mapping):
     org = ' | '.join(fields['organisation'])
     e, bad_e = emails(';'.join(fields['email']))
     plus = set()
-    p, bad_p = phones(';'.join(fields['phone']), plus)
+    # Each cell on its own: a short value in one phone column says nothing about the next.
+    read = [phones(value, plus) for value in fields['phone']]
+    p, bad_p = sorted({item for good, _ in read for item in good}), [item for _, bad in read for item in bad]
     # Bad values remain visible in the clean contact; only valid tokens match.
     clean = {'name': re.sub(r'\s+', ' ', name), 'organisation': re.sub(r'\s+', ' ', org),
              'emails': e, 'phones': [phone_text(d, ext) for d, ext in p],
@@ -675,6 +806,14 @@ def build_audit(paths, encoding=None, header_row=None):
                 warnings.append({'file': path.name, **({'sheet': sheet['sheet']} if 'sheet' in sheet else {}),
                                  'code': 'missing_name_column',
                                  'message': 'No name column found in ' + source_name + '; person matching is unavailable. Review the column roles before relying on merges.'})
+            for item in sheet['column_role_evidence']:
+                if item['reason'] == UNUSED_PHONES:
+                    heading = labels[item['column'] - 1] if item['column'] <= len(labels) else ''
+                    warnings.append({'file': path.name, **({'sheet': sheet['sheet']} if 'sheet' in sheet else {}),
+                                     'code': 'unused_phone_column', 'column': item['column'],
+                                     'message': 'Column %d (%s) in %s looks like phone numbers but was not used: under this heading they may be ids or amounts. If they are phones, rename the column to Phone and run again.' % (
+                                         item['column'], '"' + str(heading).strip() + '"' if present(heading) else 'no heading',
+                                         path.name + (' / ' + sheet['sheet'] if 'sheet' in sheet else ''))})
             for k in ('sheet', 'encoding', 'delimiter', 'merged_cells', 'styles_xml', 'date1904'):
                 if k in sheet:
                     source[k] = sheet[k]
@@ -1401,6 +1540,130 @@ def selftest():
             require(a['counts']['merged'] == 0 and a['counts']['uncertain_pairs'] == 1 and a['values_needing_review'],
                     'unsupported character was guessed')
         check('pinyin regression: all supported readings, vowel forms, syllable order and unknown characters', pinyin_multiple_readings)
+        def exported_numbers():
+            # A phone column read as numbers and written back to CSV gains ".0" or an exponent.
+            for written in ('6045550134.0', '6045550134.00', '6.045550134E+09', '6.045550134e9'):
+                require(phones(written) == ([('6045550134', '')], []), written + ' became ' + repr(phones(written)))
+            a = sample('exported-numbers', [header, ['Mira Vale', '', '6045550134.0'], ['Mira Vale', '', '6045550134']])
+            require(a['counts']['merged'] == 1 and a['records'][0]['values']['phones'] == ['6045550134'],
+                    'clean phone: ' + repr(a['records'][0]['values']['phones']))
+            # Digits lost by the export are not filled up with zeros.
+            for lossy in ('6.04555E+09', '6.045550134E+10'):
+                require(phones(lossy) == ([], [lossy]), lossy + ' became ' + repr(phones(lossy)))
+        check('phones exported as numbers keep their digits; a shortened exponent is flagged, not completed', exported_numbers)
+        def copied_identifiers():
+            # Phones and mail programs copy invisible direction marks, tel: links and typographic dashes.
+            for written in ('\u202a+1 604 555 0134\u202c', '\u2068+1 604-555-0134\u2069', 'tel:+16045550134', '\ufeff+1 604 555 0134'):
+                plus = set()
+                require(phones(written, plus) == ([('16045550134', '')], []) and plus == {'16045550134'}, ascii(written))
+            for written in ('604-555-0134\u200b', '\u200e604-555-0134', '604\u2011555\u20110134', '604\u2013555\u20130134', '604\u2212555\u22120134', "'6045550134", 'TEL:604-555-0134'):
+                require(phones(written) == ([('6045550134', '')], []), ascii(written))
+            for written in ('mira@example.com\u200b', '\ufeffmira@example.com', '\u202amira@example.com\u202c', 'mi\u2060ra@example.com', 'mira@example.com.', "'mira@example.com'"):
+                require(emails(written) == (['mira@example.com'], []), ascii(written))
+            require(emails("o'neil@example.com") == (["o'neil@example.com"], []), 'apostrophe inside an address was removed')
+            # Words in a phone cell still make it a value to check.
+            require(phones('Mobile: 604-555-0134')[1] and phones('604-555-0134 or 778-555-0101')[1])
+        check('identifiers copied with invisible marks, tel: links, typographic dashes or quotes', copied_identifiers)
+        def stroke_letters():
+            for a, b in [('Søren Holm', 'Soren Holm'), ('Łukasz Nowak', 'LUKASZ NOWAK'), ('Đặng Mai', 'Dang Mai'), ('İpek Yılmaz', 'Ipek Yilmaz'), ("Nora O'Connor", 'Nora O\u02bcConnor')]:
+                require(name_relation(name_info(a), name_info(b)) == 'same', a + ' / ' + ascii(b))
+            for a, b in [('Søren Holm', 'Sren Holm'), ('Łukasz Nowak', 'Lucas Nowak'), ('Zoe Müller', 'Zoe Mueller')]:
+                require(name_relation(name_info(a), name_info(b)) != 'same', a + ' / ' + b)
+            a = sample('stroke-name-only', [header, ['Søren Holm', 'a@example.com'], ['Soren Holm', 'b@example.com']])
+            require(a['counts']['merged'] == 0 and a['counts']['uncertain_pairs'] == 1, 'a name alone merged')
+        check('letters with a stroke and the letter apostrophe are accents; a name alone still never merges', stroke_letters)
+        def other_columns():
+            # Two people of one name with different emails; the third column says nothing about who they are.
+            columns = {
+                'Member Years': ['2019-2024', '2019–2024', '2019 - 2024', '2019.09-2024.06'],
+                'Joined': ['2026-12-01', '2026–12–01', '01.12.2026', '12-1-2026', '2026-12-01 14.30', '01.12.26 14.30', '20261201'],
+                'Amount': ['1250000', '1250000.0', '1250000.00', '1.250000E+06', '1.250.000', '1 250 000', '-1250000'],
+                'Position': ['49.282729', '-123.120738', '49.2827 -123.1207', '+49.2827-123.1207'],
+                'Reference': ['1000234', '3012345678', '02139-4307', '0930-1745', '12.3456789']}
+            for label, values in columns.items():
+                for value in values:
+                    for beside in ([], ['Phone']):
+                        a = sample('other-column', [['Name', 'Email'] + beside + [label],
+                            ['John Smith', 'john.a@example.com'] + ['604-555-0134'] * len(beside) + [value],
+                            ['John Smith', 'john.b@example.org'] + ['604-555-0177'] * len(beside) + [value]])
+                        require(a['counts']['merged'] == 0 and a['counts']['uncertain_pairs'] == 1, label + ' ' + ascii(value) + ' joined two people')
+            # A date or decimal inside a real phone column is flagged, not read as digits.
+            for value in ('2019-2024', '2019–2024', '2026-12-01', '2026–12–01', '49.282729', '-1234567'):
+                require(phones(value) == ([], [value]), ascii(value) + ' became ' + repr(phones(value)))
+            # Real phones under an unknown name still count.
+            for label, value in (('Reach digits', '(604) 555-0134'), ('Reach digits', '+44 7700 900163'), ('+1 number', '604-555-0134')):
+                a = sample('phone-column', [['Name', 'Email', label], ['Mira Vale', 'a@example.com', value], ['Mira Vale', 'b@example.org', value]])
+                require(a['counts']['merged'] == 1, label + ' ' + value + ' was not used as a phone')
+        check('years, dates, amounts, positions and ids are never phones', other_columns)
+        def phone_headings():
+            people = [('Mira Vale', 'a@example.com'), ('Tom Reed', 'b@example.com'), ('Ana Holm', 'c@example.com'), ('Mira Vale', 'z@example.org')]
+            def column(label, *numbers):
+                return sample('phone-heading', [['Name', 'Email', label]] + [[*person, number] for person, number in zip(people, numbers)])
+            for label in ('Phone 1 - Value', 'Other Phone', 'MobilePhone', 'Mobile No.', 'Telefon', 'N° de téléphone', 'Teléfono', 'Móvil', 'Portable', 'Handy', '联系方式', '電話'):
+                for numbers in (('6045550134', '6045550135', '5550136', '6045550134'), ('91234560', '91234561', '91234562', '91234560')):
+                    a = column(label, *numbers)
+                    require(a['counts']['merged'] == 1 and sum(len(r['values']['phones']) for r in a['records']) == 3 and not a['warnings'],
+                            label + ' ' + numbers[0] + ': phone column not used')
+            a = column('Other Phone', '91234560', 'ask her', '2019-2024', '91234560')
+            require(a['counts']['merged'] == 1 and len(a['values_needing_review']) == 2, 'a bad value cost the whole phone column')
+            for label, value in (('Phone 1 - Label', 'Mobile'), ('Phonetic Name', 'Mira'), ('Phone Ext', '2041')):
+                require(column(label, *[value] * 4)['sources'][0]['column_roles'][2] != 'phone', label + ' became a phone column')
+        check('a phone word in the heading makes a phone column for numbers of any length', phone_headings)
+        def unused_phones():
+            path = folder / 'unused.csv'
+            for label, named in (('Work', '"Work"'), ('', 'no heading')):
+                path.write_text('Name,Email,' + label + '\nMira Vale,a@example.com,6045550134\nMira Vale,z@example.org,6045550134\n', encoding='utf-8')
+                destination = folder / ('unused-' + (label or 'blank'))
+                import contextlib
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    main([str(path), '--out', str(destination)])
+                a = json.loads((destination / 'audit.json').read_text(encoding='utf-8'))
+                require(a['counts']['merged'] == 0 and [w['code'] for w in a['warnings']] == ['unused_phone_column'], label + ': no warning in the audit')
+                message = a['warnings'][0]['message']
+                require('Column 3 (' + named + ')' in message and 'rename the column to Phone' in message, message)
+                require('WARNING: ' + message in output.getvalue(), 'the terminal does not say it')
+                require(html.escape(message) in (destination / 'report.html').read_text(encoding='utf-8'), 'the report does not say it')
+            a = sample('no-warning', [['Name', 'Email', 'Member Years'], ['Mira Vale', 'a@example.com', '2019-2024']])
+            require(not a['warnings'], 'years were announced as phones')
+        check('a column that looks like phones but is not used is named in audit, terminal and report', unused_phones)
+        def two_number_ranges():
+            for value in ('555-0134 – 555-0139', '555-0134–555-0139', '5550134–5550139', '555–0134 – 555–0139', '555-0134 - 555-0139', '555-0134 555-0139'):
+                require(phones(value) == ([], [value]), ascii(value) + ' became ' + repr(phones(value)))
+            for value, digits in (('400-8208-820', '4008208820'), ('0049 151 – 23456789', '4915123456789')):
+                require(phones(value) == ([(digits, '')], []), ascii(value) + ' became ' + repr(phones(value)))
+        check('a range between two whole numbers is flagged', two_number_ranges)
+        def phone_ranges():
+            for value in ('604-555-0134–36', '604-555-0134-36', '604–555–0134–36', '604-555-0134–0136', '555-0134–36', '020 7946 0958–60', '+44 20 7946 0958–60', '604-555-0134/36', '030/1234567'):
+                require(phones(value) == ([], [value]), ascii(value) + ' became ' + repr(phones(value)))
+            for value, digits in (('(604) 555–0134', '6045550134'), ('01–23–45–67–89', '0123456789'), ('+49 30 1234–5678', '493012345678')):
+                require(phones(value) == ([(digits, '')], []), ascii(value) + ' became ' + repr(phones(value)))
+            require(phones('604-555-0134 / 778-555-0101')[0] == [('6045550134', ''), ('7785550101', '')], 'two phones in one cell')
+            a = sample('two-phone-columns', [['Name', 'Phone 1', 'Phone 2'], ['Mira Vale', '604-555-0134', '2041']])
+            require(a['records'][0]['values']['phones'] == ['6045550134'], 'a short second phone hid the first')
+        check('a phone range or half a phone is flagged, not read as one number', phone_ranges)
+        def link_extensions():
+            require(phones('tel:+1-604-555-0134;ext=12') == ([('16045550134', '12')], []), repr(phones('tel:+1-604-555-0134;ext=12')))
+            require(phones('604-555-0134; ext. 12')[0] == [('6045550134', '12')], 'extension after a semicolon')
+            for a, b, merged in (('12', '13', 0), ('12', '12', 1)):
+                a = sample('link-extension', [header, ['Mira Vale', '', 'tel:+1-604-555-0134;ext=' + a], ['Mira Vale', '', 'tel:+1-604-555-0134;ext=' + b],
+                    ['Ana Reed', '', '604-555-0177'], ['Tom Vale', '', '604-555-0178']])
+                require(a['counts']['merged'] == merged and a['counts']['clean'] == 4 - merged, 'extensions of tel: links: ' + str(a['counts']))
+            for value in ('tel:5550134;phone-context=+1604', '604-555-0134;12'):
+                require(phones(value) == ([], [value]), value + ' became ' + repr(phones(value)))
+        check('extensions in tel: links must agree', link_extensions)
+        def trailing_zero():
+            require(phones('604-555-0134.0') == ([('6045550134', '')], []), repr(phones('604-555-0134.0')))
+            for value in ('555013.0', '604.555.0134.0', '604-555-0134.00', '1 250 000.00'):
+                require(phones(value) == ([], [value]), value + ' became ' + repr(phones(value)))
+            for value, digits in (('(604) 555.0000', '6045550000'), ('604.555.0000', '6045550000'), ('01.23.45.67.00', '0123456700')):
+                require(phones(value) == ([(digits, '')], []), value + ' became ' + repr(phones(value)))
+        check('a trailing .0 never adds a digit to a phone', trailing_zero)
+        def quoted_emails():
+            for value in ('"mira@example.com"', '“mira@example.com”', '‘mira@example.com’', '"mira@example.com."'):
+                require(emails(value) == (['mira@example.com'], []), ascii(value) + ' became ' + repr(emails(value)))
+            require(emails('"mira@example.com')[1], 'a single quote mark was dropped')
+        check('quotes around a whole email address are removed', quoted_emails)
     for name, ok, error in checks:
         print(('PASS ' if ok else 'FAIL ') + name + (': ' + error if error else ''))
     print('SELFTEST: %d/%d passed' % (sum(ok for _, ok, _ in checks), len(checks)))

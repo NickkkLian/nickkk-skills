@@ -21,7 +21,8 @@ provide match evidence. Unrelated rows are not listed just because a name is unk
 
 ## Name formatting
 
-Unicode compatibility width normalization, case folding, accent removal, punctuation,
+Unicode compatibility width normalization, case folding, accent removal (with ø, ł, đ,
+ħ, ŧ and ı, whose stroke or missing dot Unicode does not treat as an accent), punctuation,
 spacing, part order, and Dr/Mr/Mrs/Ms/Prof title tokens are formatting. Suffixes
 remain significant. The tool does not invent a nickname dictionary. A shared name
 part can suggest compatibility for review, but never equality.
@@ -66,20 +67,34 @@ readings. This is a finite Mandarin table, not a complete name or dialect dictio
 ## Identifiers
 
 Email normalization trims whitespace, lowercases, normalizes width and removes
-`mailto:`. Semicolons, commas and whitespace separate multiple addresses. No
-provider-specific dot or plus-tag rules. The syntax check is deliberately modest;
+`mailto:`, invisible format characters (direction marks, zero-width characters, BOM),
+a pair of straight or curly quotes around the whole address and one full stop at its
+end. Semicolons, commas and whitespace separate multiple addresses. No provider-specific dot or plus-tag rules. The syntax check is deliberately modest;
 it is not an RFC validator or delivery check. Display-name mailbox strings may need
 review. The original cell is retained regardless of parsing.
 
-Phone normalization removes spaces and punctuation. Numeric XLSX cells are expanded
-from decimal/exponent notation without floating-point rounding. Equal digits match;
-a national number can match a recognized 1–3 digit country calling-code prefix,
+Phone normalization removes spaces and punctuation, invisible format characters, a
+leading `tel:` or text apostrophe, and reads every typographic dash as a hyphen. A
+phone written as a number in a text cell keeps its digits: a trailing `.0` is dropped
+from bare digits and from a number of ten or more digits written without other dots
+(`604-555-0134.0`), and an exponent is expanded only when all digits are written. Numeric
+XLSX cells are expanded from decimal/exponent notation without floating-point rounding.
+
+These are not read as phones. In a phone column they go to `unverified_phones`:
+
+- dates, year ranges, decimals, coordinates and negative numbers (`2019-2024`, `2026-12-01`);
+- ranges, two local numbers run together, and half numbers
+  (`604-555-0134–36`, `555-0134 – 555-0139`, `555-0134 555-0139`, `604-555-0134/36`, `030/1234567`);
+- any other trailing `.0` (`604.555.0134.0`, `555013.0`), whose meaning is unclear;
+- `6.04555E+09`, which has lost digits, and cells with words in them (`Mobile: …`).
+
+Equal digits match; a national number can match a recognized 1–3 digit country calling-code prefix,
 dropping its leading trunk zero. `00` and `+` international forms are recognized.
 Matching compares digits only; the plus matters only for how the clean number is
 written (see Assembly and output). No country is inferred from a name, email or address. This permissive suffix rule is
 required by the brief and can equate ambiguous national numbers across countries.
 
-Extensions must agree. Missing/different extensions do not support a phone merge;
+Extensions must agree, also in `tel:` links (`;ext=12`). Missing/different extensions do not support a phone merge;
 same/compatible names sharing the base number are uncertain. An independently shared
 email still provides R1 evidence. Several phone values may be separated by semicolons,
 slashes or newlines. Invalid/unrecognized forms stay in `unverified_phones`.
@@ -107,8 +122,24 @@ Column aliases are defined in `HEADER_MAP` through `ALIASES` in the implementati
 Roles also use up to 200 nonempty sampled values per column. A Latin value matching
 a supported Chinese name in that column counts as a name shape, including lowercase
 spaced syllables or a fully joined spelling. Valid email/phone
-shapes supply missing roles or correct contradictory labels. Name/organisation
-shapes and adjacent name parts supply remaining roles. Recognized auxiliary fields
+shapes supply missing roles or correct contradictory labels.
+
+A phone word in the last heading row makes the column a phone column whatever the length
+of its numbers: phone, tel, mobile, cell, WhatsApp, Telefon, Handy, téléphone, portable,
+teléfono, móvil, 电话, 手机, 联系方式, 電話, 手機. This needs one value with seven or more
+digits, so `Phone 1 - Label` stays out, and values that are mostly email addresses make it an
+email column. Each value that is no phone is flagged on its own. Amounts or
+ids under such a heading are read as phones too.
+
+Under any other heading, a column counts as phones if at least three quarters of its
+values can be phones and at least half of those are written in a phone form:
+`+44 7700 900163`, `(604) 555-0134`, `604-555-0134`, `07700 900163`. Otherwise it is not
+used. If at least half of its values can be phones (bare digits under `Work`, `Number`,
+`Contact`, `Order` or no heading), a warning in the audit, the terminal, the report and
+the workbook Summary names the column and asks to rename it to `Phone` if they are phones.
+Columns with a recognized id, date or note heading give no warning.
+
+Name/organisation shapes and adjacent name parts supply remaining roles. Recognized auxiliary fields
 such as IDs, notes, dates and countries are excluded from contact-role inference.
 Recognized person-name labels are not changed to organisations just because a
 surname resembles an organisation word. Chinese split names use surname-first

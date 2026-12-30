@@ -30,7 +30,8 @@ or report text. A run validates the conservation equation before writing outputs
   displayed headers and detected column interpretation.
 - `sources[].column_role_evidence`: per-column header hints, sampled value-shape
   counts, selected role and reason. The workbook's Column roles sheet renders it.
-- `warnings`: source-specific limitations, including `missing_name_column`. These
+- `warnings`: source-specific limitations: `missing_name_column`, and `unused_phone_column` with
+  the `column` number when values look like phones but the heading does not say so. These
   appear before the count in the terminal and report, and in the workbook Summary.
 - XLSX source metadata includes original `styles_xml`, `merged_cells`, `date1904`.
 - `original_files`: one object per input file, with basename, SHA-256 and `base64`
