@@ -1,10 +1,10 @@
 const $ = selector => document.querySelector(selector);
 const skills = window.SAMPLE;
 const groups = {
-  numbers:['nk-data-story','nk-model','nk-design','nk-explorer','nk-clean-list'],
-  checks:['nk-two-brain','nk-evidence-audit','nk-regression-baseline','nk-rewrite-coverage'],
-  guards:['nk-git-guardrail-hook','nk-indent-guard'],
-  writing:['nk-deck','nk-post-kit','nk-x-post-desk']
+  numbers:['nk-clean-list','nk-model','nk-design','nk-explorer'],
+  checks:['nk-regression-baseline'],
+  guards:['nk-git-guardrail-hook'],
+  writing:['nk-deck','nk-x-post-desk']
 };
 const labels={numbers:'Numbers',checks:'Checks',guards:'Repository',writing:'Writing'};
 let group='all';
@@ -34,7 +34,7 @@ function render(){
       article.querySelector('code').textContent=installCommand(skill);
       const button=article.querySelector('.skill-command button');
       button.innerHTML=ui.icons.copy;
-      if(skill.name==='nk-data-story'){button.dataset.mainAction='';button.dataset.actionName='Copy nk-data-story install command';}
+      if(skill===skills[0]){button.dataset.mainAction='';button.dataset.actionName='Copy nk-clean-list install command';}
       button.addEventListener('click',()=>copy(installCommand(skill),button));
     }
     const details = article.querySelector('.skill-evidence');
@@ -88,7 +88,7 @@ function render(){
   $('.featured').hidden=!featuring;
   $('#featured-code').textContent=installCommand(skills[0]);
   $('#featured-copy').toggleAttribute('data-main-action',featuring);
-  $('#featured-copy').dataset.actionName='Copy nk-data-story install command';
+  $('#featured-copy').dataset.actionName='Copy nk-clean-list install command';
   if(featuring)$('#catalogue [data-main-action]')?.removeAttribute('data-main-action');
 }
 let announcementTimer;
@@ -119,8 +119,8 @@ document.querySelectorAll('[data-assistant]').forEach(button=>button.addEventLis
 }));
 document.querySelectorAll('[data-group]').forEach(button=>button.addEventListener('click',()=>{group=button.dataset.group;render();}));
 document.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key==='k'){event.preventDefault();$('#search').focus();}});
-const featured=window.FEATURED_EVIDENCE, percent=(featured.result.value*100).toFixed(1);
-$('#featured-cards').innerHTML=`<article class="featured-card"><div><h3>nk-data-story</h3><p>Monday share of paid sales</p><p>${featured.result.n.toLocaleString()} rows · ${featured.result.skipped} skipped<br>${featured.window.from}–${featured.window.to}<br>Recorded synthetic example</p></div><figure class="specimen"><strong>${percent}%</strong><div class="specimen-share" role="img" aria-label="Monday ${percent} percent of paid sales"><span style="width:${percent}%"></span></div><small>of paid sales on Mondays</small></figure><div class="featured-install"><p>Install the skill behind this result</p><div class="skill-command"><code id="featured-code"></code><button id="featured-copy" class="icon-button" aria-label="Copy nk-data-story install command"></button></div></div><details class="featured-evidence"><summary>See the report and run evidence</summary><p>Fictional bakery input: <a href="assets/featured/bakery-2025.csv">synthetic CSV</a> and <a href="assets/featured/report.json">report specification</a>. The <a href="https://github.com/NickkkLian/nickkk-skills/blob/main/plugins/nk-data-story/skills/nk-data-story/scripts/render.py">render script</a> recomputed the figures and ran the report check: ${featured.check.toLowerCase()}${featured.warnings.length ? ` (${featured.warnings.length} ${featured.warnings.length===1?"warning":"warnings"})` : ''}. See the <a href="assets/featured/evidence.json">run record</a> and <a href="assets/featured/report.html">rendered report</a>.</p><a href="assets/featured/recorded-report.png"><img src="assets/featured/recorded-report.png" alt="Open the recorded synthetic bakery report image"></a></details></article>`;
+const counts=window.FEATURED_EVIDENCE.counts, percent=(counts.clean/counts.in*100).toFixed(1);
+$('#featured-cards').innerHTML=`<article class="featured-card"><div><h3>nk-clean-list</h3><p>Three contact exports, one clean list</p><p>${counts.in} rows in · ${counts.merged} merged<br>${counts.uncertain_pairs} look-alike pairs left for you to check<br>Recorded synthetic example</p></div><figure class="specimen"><strong>${counts.clean}</strong><div class="specimen-share" role="img" aria-label="${counts.clean} clean contacts from ${counts.in} rows"><span style="width:${percent}%"></span></div><small>clean contacts from ${counts.in} rows</small></figure><div class="featured-install"><p>Install the skill behind this result</p><div class="skill-command"><code id="featured-code"></code><button id="featured-copy" class="icon-button" aria-label="Copy nk-clean-list install command"></button></div></div><details class="featured-evidence"><summary>See the report and run evidence</summary><p>Input: <a href="https://github.com/NickkkLian/nickkk-skills/tree/main/plugins/nk-clean-list/skills/nk-clean-list/references/example">three fictional CSV files</a>. The <a href="https://github.com/NickkkLian/nickkk-skills/blob/main/plugins/nk-clean-list/skills/nk-clean-list/scripts/clean_list.py">script</a> accounted for every row: ${counts.in} in = ${counts.clean} clean + ${counts.merged} merged + ${counts.empty} empty + ${counts.not_contact} not a contact. See the <a href="assets/featured/evidence.json">run record</a> and <a href="assets/featured/report.html">full report</a>.</p><a href="assets/featured/recorded-report.png"><img src="assets/featured/recorded-report.png" alt="Open the recorded nk-clean-list report image"></a></details></article>`;
 $('#featured-copy').innerHTML=ui.icons.copy;
 $('#featured-copy').addEventListener('click',()=>copy(installCommand(skills[0]),$('#featured-copy')));
 render();
