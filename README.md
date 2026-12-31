@@ -3,33 +3,32 @@
 Agent skills for Claude Code and OpenAI Codex. Most of them hand back something you can open:
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-data-story"><img src="gallery/results/nk-data-story.png" alt="nk-data-story: a one-page report: the headline is the conclusion, each number is followed by its rows, window and filter" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-data-story">nk-data-story</a></b><br>A spreadsheet in, one page out: the headline is the conclusion, and every number shows the rows it was computed on.</td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-two-brain"><img src="gallery/results/nk-two-brain.png" alt="nk-two-brain: two judge runs on the same build: run 1 gives 4 supported and 2 insufficient, run 2 gives 6 supported" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-two-brain">nk-two-brain</a></b><br>Codex builds, your own checks re-run, and a run that did no building judges every claim. Here the same judge ran twice on one build.</td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-design"><img src="gallery/results/nk-design.png" alt="nk-design: the starter page: a reconciliation bar that adds up to the cent, and rows that each show their source cell" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-design">nk-design</a></b><br>One sentence in: a working data tool whose first screen takes one of four forms, adds up from its own rows and shows a source on every row.</td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-deck"><img src="gallery/results/nk-deck.png" alt="nk-deck: slide 2 of 10: a title that states its conclusion, and counted numbers with a source under each" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-deck">nk-deck</a></b><br>One sentence in: ten slides whose titles make the case on their own, and a printout that is the same deck page for page.</td></tr>
 </table>
 
-The other 12 are below. Every skill is its own repository; this one is the directory and the plugin marketplace.
+The other 6 are below, then six archived ones. Every skill is its own repository; this one is the directory and the plugin marketplace.
 
 ![The searchable nickkk-skills catalogue with assistant-specific install commands](docs/screenshot-catalogue.png)
 
 <!-- gallery:by-category -->
 ## Contents
 
-- [Work with numbers](#work-with-numbers): nk-data-story, nk-model, nk-design, nk-explorer, nk-clean-list
-- [Check an agent's work](#check-an-agents-work): nk-two-brain, nk-evidence-audit, nk-regression-baseline, nk-rewrite-coverage
-- [Guard a repository](#guard-a-repository): nk-git-guardrail-hook, nk-indent-guard
-- [Write and present](#write-and-present): nk-deck, nk-post-kit, nk-x-post-desk
-- [Install](#install-example-nk-evidence-audit) · [Compatibility](#compatibility) · [Tools](#tools) · [Verify](#verify) · [How these were built](#how-these-were-built) · [Limits](#limits)
+- [Work with numbers](#work-with-numbers): nk-model, nk-design, nk-explorer, nk-clean-list
+- [Check an agent's work](#check-an-agents-work): nk-regression-baseline
+- [Guard a repository](#guard-a-repository): nk-git-guardrail-hook
+- [Write and present](#write-and-present): nk-deck, nk-x-post-desk
+- [Archived](#archived): nk-two-brain, nk-post-kit, nk-data-story, nk-evidence-audit, nk-rewrite-coverage, nk-indent-guard
+- [Install](#install-example-nk-clean-list) · [Compatibility](#compatibility) · [Tools](#tools) · [Verify](#verify) · [How these were built](#how-these-were-built) · [Limits](#limits)
 
 ## Work with numbers
 
-A one-page report, a financial model, a data tool, a formula you can move and a contact list cleaned row by row; every number on them shows where it came from.
+A financial model, a data tool, a formula you can move and a contact list cleaned row by row; every number on them shows where it came from.
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-data-story"><img src="gallery/nk-data-story.gif" alt="nk-data-story demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-data-story">nk-data-story</a></b> · creation<br>A messy export in: one page whose headline is the conclusion and where every figure carries its n, window and filter.<br><code>git clone https://github.com/NickkkLian/nk-data-story ~/.claude/skills/nk-data-story</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-model"><img src="gallery/nk-model.gif" alt="nk-model demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-model">nk-model</a></b> · creation<br>A few assumptions in: a three-statement financial model in one .xlsx, every number a formula, written only if it balances to the penny.<br><code>git clone https://github.com/NickkkLian/nk-model ~/.claude/skills/nk-model</code></td></tr>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-design"><img src="gallery/nk-design.gif" alt="nk-design demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-design">nk-design</a></b> · creation<br>One sentence in: a working data tool whose first screen takes one of four forms, adds up from its own rows and shows a source on every row.<br><code>git clone https://github.com/NickkkLian/nk-design ~/.claude/skills/nk-design</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-explorer"><img src="gallery/nk-explorer.gif" alt="nk-explorer demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-explorer">nk-explorer</a></b> · creation<br>One formula in: a page where every slider shows the sum it changes, with practice questions graded on the result.<br><code>git clone https://github.com/NickkkLian/nk-explorer ~/.claude/skills/nk-explorer</code></td></tr>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-clean-list"><img src="gallery/nk-clean-list.gif" alt="nk-clean-list demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-clean-list">nk-clean-list</a></b> · creation<br>Messy contact exports in: one clean workbook, a report page and a row-by-row audit. Every source row is accounted for; look-alikes stay separate for you to decide.<br><code>git clone https://github.com/NickkkLian/nk-clean-list ~/.claude/skills/nk-clean-list</code></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-model"><img src="gallery/nk-model.gif" alt="nk-model demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-model">nk-model</a></b> · creation<br>A few assumptions in: a three-statement financial model in one .xlsx, every number a formula, written only if it balances to the penny.<br><code>git clone https://github.com/NickkkLian/nk-model ~/.claude/skills/nk-model</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-design"><img src="gallery/nk-design.gif" alt="nk-design demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-design">nk-design</a></b> · creation<br>One sentence in: a working data tool whose first screen takes one of four forms, adds up from its own rows and shows a source on every row.<br><code>git clone https://github.com/NickkkLian/nk-design ~/.claude/skills/nk-design</code></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-explorer"><img src="gallery/nk-explorer.gif" alt="nk-explorer demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-explorer">nk-explorer</a></b> · creation<br>One formula in: a page where every slider shows the sum it changes, with practice questions graded on the result.<br><code>git clone https://github.com/NickkkLian/nk-explorer ~/.claude/skills/nk-explorer</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-clean-list"><img src="gallery/nk-clean-list.gif" alt="nk-clean-list demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-clean-list">nk-clean-list</a></b> · creation<br>Messy contact exports in: one clean workbook, a report page and a row-by-row audit. Every source row is accounted for; look-alikes stay separate for you to decide.<br><code>git clone https://github.com/NickkkLian/nk-clean-list ~/.claude/skills/nk-clean-list</code></td></tr>
 </table>
 
-- [nk-data-story](https://github.com/NickkkLian/nk-data-story): Turn a CSV or Excel file into a one-page data report whose headline is the conclusion and where every figure states its denominator, window and filter.
 - [nk-model](https://github.com/NickkkLian/nk-model): Turn a description of a small business and a few assumptions into a three-statement financial model in one .xlsx whose statements tie to each other; the builder writes nothing unless the balance sheet balances.
 - [nk-design](https://github.com/NickkkLian/nk-design): Build a one-page data tool from one sentence, with every number traceable to its rows.
 - [nk-explorer](https://github.com/NickkkLian/nk-explorer): Turn a concept that can be written as one formula into one self-contained HTML page: every slider shows the formula it changes, and the page grades its own practice questions.
@@ -37,55 +36,59 @@ A one-page report, a financial model, a data tool, a formula you can move and a 
 
 ## Check an agent's work
 
-When an agent says done, tested or unchanged, these turn the claim into evidence you can check.
+When an agent says a change altered nothing, this turns the claim into evidence you can check.
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-two-brain"><img src="gallery/nk-two-brain.gif" alt="nk-two-brain demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-two-brain">nk-two-brain</a></b> · discipline<br>Claude writes the handoff, Codex builds, and a run that did no building judges every claim: supported, not supported or insufficient.<br><code>git clone https://github.com/NickkkLian/nk-two-brain ~/.claude/skills/nk-two-brain</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-evidence-audit"><img src="gallery/nk-evidence-audit.gif" alt="nk-evidence-audit demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-evidence-audit">nk-evidence-audit</a></b> · discipline<br>&quot;Fixed and tested&quot; becomes raw output a second agent judges: supported, not supported, insufficient.<br><code>git clone https://github.com/NickkkLian/nk-evidence-audit ~/.claude/skills/nk-evidence-audit</code></td></tr>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-regression-baseline"><img src="gallery/nk-regression-baseline.gif" alt="nk-regression-baseline demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-regression-baseline">nk-regression-baseline</a></b> · discipline<br>Freezes what production code prints today so tomorrow&#x27;s refactor has to prove it changed nothing.<br><code>git clone https://github.com/NickkkLian/nk-regression-baseline ~/.claude/skills/nk-regression-baseline</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-rewrite-coverage"><img src="gallery/nk-rewrite-coverage.gif" alt="nk-rewrite-coverage demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-rewrite-coverage">nk-rewrite-coverage</a></b> · discipline<br>After a rewrite, lists the numbers, links, code, quoted strings and names it lost, each marked where it stood in the old text.<br><code>git clone https://github.com/NickkkLian/nk-rewrite-coverage ~/.claude/skills/nk-rewrite-coverage</code></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-regression-baseline"><img src="gallery/nk-regression-baseline.gif" alt="nk-regression-baseline demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-regression-baseline">nk-regression-baseline</a></b> · discipline<br>Freezes what production code prints today so tomorrow&#x27;s refactor has to prove it changed nothing.<br><code>git clone https://github.com/NickkkLian/nk-regression-baseline ~/.claude/skills/nk-regression-baseline</code></td></tr>
 </table>
 
-- [nk-two-brain](https://github.com/NickkkLian/nk-two-brain): Hand a coding task from Claude to OpenAI Codex, re-run your own checks on what comes back, and have a run that did no building judge every claim: supported, not supported or insufficient.
-- [nk-evidence-audit](https://github.com/NickkkLian/nk-evidence-audit): Turn "done, fixed, tested" into evidence a second agent judges.
 - [nk-regression-baseline](https://github.com/NickkkLian/nk-regression-baseline): Freeze the byte-exact output of production code on its default inputs before you change it, and compare after.
-- [nk-rewrite-coverage](https://github.com/NickkkLian/nk-rewrite-coverage): Check what a document rewrite lost.
 
 ## Guard a repository
 
-Stop a destructive command or a whole-file reformat before it lands.
+Stop a destructive command before it lands.
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-git-guardrail-hook"><img src="gallery/nk-git-guardrail-hook.gif" alt="nk-git-guardrail-hook demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-git-guardrail-hook">nk-git-guardrail-hook</a></b> · discipline<br>Stops before force push, mass delete, repo-gone-public and curl|sh.<br><code>git clone https://github.com/NickkkLian/nk-git-guardrail-hook ~/.claude/skills/nk-git-guardrail-hook</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-indent-guard"><img src="gallery/nk-indent-guard.gif" alt="nk-indent-guard demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-indent-guard">nk-indent-guard</a></b> · discipline<br>A one-line JSON edit that re-indented the whole file no longer reaches the commit.<br><code>git clone https://github.com/NickkkLian/nk-indent-guard ~/.claude/skills/nk-indent-guard</code></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-git-guardrail-hook"><img src="gallery/nk-git-guardrail-hook.gif" alt="nk-git-guardrail-hook demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-git-guardrail-hook">nk-git-guardrail-hook</a></b> · discipline<br>Stops before force push, mass delete, repo-gone-public and curl|sh.<br><code>git clone https://github.com/NickkkLian/nk-git-guardrail-hook ~/.claude/skills/nk-git-guardrail-hook</code></td></tr>
 </table>
 
 - [nk-git-guardrail-hook](https://github.com/NickkkLian/nk-git-guardrail-hook): A PreToolUse hook for Claude Code that stops before seven risky git and shell commands — force push, git add -A in a shared checkout, making a repo public, pushing while behind the remote, a push that records a mass deletion, a recursive rm on the home folder or the filesystem root, a download run straight in a shell.
-- [nk-indent-guard](https://github.com/NickkkLian/nk-indent-guard): Stop a one-line edit to a JSON or YAML data file from re-indenting the whole file and burying the real change in a 400-line diff.
 
 ## Write and present
 
-Words and pages meant for other people: a slide deck, the drafts for a launch, and a page to post them to X from by hand.
+Words and pages meant for other people: a slide deck, and a page to post drafts to X from by hand.
 
 <table>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-deck"><img src="gallery/nk-deck.gif" alt="nk-deck demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-deck">nk-deck</a></b> · creation<br>One sentence in: ten slides whose titles make the case on their own, and a printout that is the same deck page for page.<br><code>git clone https://github.com/NickkkLian/nk-deck ~/.claude/skills/nk-deck</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-post-kit"><img src="gallery/nk-post-kit.gif" alt="nk-post-kit demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-post-kit">nk-post-kit</a></b> · discipline<br>Turn a finished repo into a thread, a video script and Chinese cards — every number traced to a file, and the posts drawn as pictures before they go out.<br><code>git clone https://github.com/NickkkLian/nk-post-kit ~/.claude/skills/nk-post-kit</code></td></tr>
-<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-x-post-desk"><img src="gallery/nk-x-post-desk.gif" alt="nk-x-post-desk demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-x-post-desk">nk-x-post-desk</a></b> · creation<br>Drafted posts in: one page of prefilled X composer links, replies chained in order, every part counted the way X counts. You press Post.<br><code>git clone https://github.com/NickkkLian/nk-x-post-desk ~/.claude/skills/nk-x-post-desk</code></td></tr>
+<tr><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-deck"><img src="gallery/nk-deck.gif" alt="nk-deck demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-deck">nk-deck</a></b> · creation<br>One sentence in: ten slides whose titles make the case on their own, and a printout that is the same deck page for page.<br><code>git clone https://github.com/NickkkLian/nk-deck ~/.claude/skills/nk-deck</code></td><td width="50%" valign="top"><a href="https://github.com/NickkkLian/nk-x-post-desk"><img src="gallery/nk-x-post-desk.gif" alt="nk-x-post-desk demo" width="100%"></a><br><b><a href="https://github.com/NickkkLian/nk-x-post-desk">nk-x-post-desk</a></b> · creation<br>Drafted posts in: one page of prefilled X composer links, replies chained in order, every part counted the way X counts. You press Post.<br><code>git clone https://github.com/NickkkLian/nk-x-post-desk ~/.claude/skills/nk-x-post-desk</code></td></tr>
 </table>
 
 - [nk-deck](https://github.com/NickkkLian/nk-deck): Turn one sentence into a ten-slide HTML deck whose titles carry the argument on their own, with a source under every number and a printout that is the same deck page for page.
-- [nk-post-kit](https://github.com/NickkkLian/nk-post-kit): Turn a finished repository into six drafts a person publishes by hand (an X post, a build log, a video script, a vertical cut, a GIF script and a Chinese Xiaohongshu version), with every claim traced to a file or a real run.
 - [nk-x-post-desk](https://github.com/NickkkLian/nk-x-post-desk): Turn drafted X posts and threads into a one-tap posting page: prefilled composer links, replies chained in order, character counts. No API key, no account connection; you press Post.
 
-## Install (example: nk-evidence-audit)
+## Archived
+
+Archived in December 2026. In a small test, three runs with the skill and three without, Claude did this task as well without it. It still works, but gets no more updates.
+
+- [nk-two-brain](https://github.com/NickkkLian/nk-two-brain): Hand a coding task from Claude to OpenAI Codex, re-run your own checks on what comes back, and have a run that did no building judge every claim: supported, not supported or insufficient.
+- [nk-post-kit](https://github.com/NickkkLian/nk-post-kit): Turn a finished repository into six drafts a person publishes by hand (an X post, a build log, a video script, a vertical cut, a GIF script and a Chinese Xiaohongshu version), with every claim traced to a file or a real run.
+- [nk-data-story](https://github.com/NickkkLian/nk-data-story): Turn a CSV or Excel file into a one-page data report whose headline is the conclusion and where every figure states its denominator, window and filter.
+- [nk-evidence-audit](https://github.com/NickkkLian/nk-evidence-audit): Turn "done, fixed, tested" into evidence a second agent judges.
+- [nk-rewrite-coverage](https://github.com/NickkkLian/nk-rewrite-coverage): Check what a document rewrite lost.
+- [nk-indent-guard](https://github.com/NickkkLian/nk-indent-guard): Stop a one-line edit to a JSON or YAML data file from re-indenting the whole file and burying the real change in a 400-line diff.
+
+## Install (example: nk-clean-list)
 
 Pick one of four ways: three for Claude Code, one for OpenAI Codex. Skills load when a session starts, so open a **new** session after installing.
 
 ### 1 · Terminal, one command
 
 ```bash
-git clone https://github.com/NickkkLian/nk-evidence-audit ~/.claude/skills/nk-evidence-audit
+git clone https://github.com/NickkkLian/nk-clean-list ~/.claude/skills/nk-clean-list
 ```
 
-1. Run the command above (for one project only, clone into `.claude/skills/nk-evidence-audit` inside that project).
+1. Run the command above (for one project only, clone into `.claude/skills/nk-clean-list` inside that project).
 2. Start a new Claude Code session.
-3. Check it loaded: type `/nk-evidence-audit` — it appears in the slash-command menu. Or just ask for the task; the skill triggers on its own.
+3. Check it loaded: type `/nk-clean-list` — it appears in the slash-command menu. Or just ask for the task; the skill triggers on its own.
 
 ### 2 · Claude Code in a terminal session (plugin)
 
@@ -93,14 +96,14 @@ The plugin route goes through the [nickkk-skills](https://github.com/NickkkLian/
 
 ```
 /plugin marketplace add NickkkLian/nickkk-skills
-/plugin install nk-evidence-audit@nickkk-skills
+/plugin install nk-clean-list@nickkk-skills
 ```
 
 1. In a Claude Code session, run the first line (once per machine).
 2. Run the second line.
-3. Start a new session (or run `/reload-plugins`). The skill shows up as `nk-evidence-audit:nk-evidence-audit`.
+3. Start a new session (or run `/reload-plugins`). The skill shows up as `nk-clean-list:nk-clean-list`.
 
-Without opening a session, the same two steps work from a shell: `claude plugin marketplace add NickkkLian/nickkk-skills` then `claude plugin install nk-evidence-audit@nickkk-skills`.
+Without opening a session, the same two steps work from a shell: `claude plugin marketplace add NickkkLian/nickkk-skills` then `claude plugin install nk-clean-list@nickkk-skills`.
 
 ### 3 · Claude desktop app (Code tab)
 
@@ -118,21 +121,21 @@ Without opening a session, the same two steps work from a shell: `claude plugin 
    <br><img src="gallery/panel-route/step3-add-from-repository.png" alt="Add marketplace dialog: Add from a repository" width="480">
 4. In **URL**, type the full `NickkkLian/nickkk-skills`. At the bottom of the list choose the row **Use "NickkkLian/nickkk-skills"**, then press **Sync**.
    <br><img src="gallery/panel-route/step4-url-then-sync.png" alt="URL filled in, Sync button" width="480">
-5. You land on **Discover**, filtered to the new marketplace (**Filter · 1**). Find **Nk evidence audit** and press **Add**. Installed ones show **✓ Added**.
+5. You land on **Discover**, filtered to the new marketplace (**Filter · 1**). Find the skill (in the picture, **Nk evidence audit**) and press **Add**. Installed ones show **✓ Added**.
    <br><img src="gallery/panel-route/step5-discover-add.png" alt="Discover list with Added and Add buttons" width="480">
 6. Close the panel and start a new session.
 
-To try it for one session without installing anything: `claude --plugin-dir ./nk-evidence-audit` from a clone.
+To try it for one session without installing anything: `claude --plugin-dir ./nk-clean-list` from a clone.
 
 ### 4 · OpenAI Codex CLI
 
 ```bash
-git clone https://github.com/NickkkLian/nk-evidence-audit.git ~/.agents/skills/nk-evidence-audit
+git clone https://github.com/NickkkLian/nk-clean-list.git ~/.agents/skills/nk-clean-list
 ```
 
-1. Run the command above (for one project only, clone into `.agents/skills/nk-evidence-audit` inside that project).
+1. Run the command above (for one project only, clone into `.agents/skills/nk-clean-list` inside that project).
 2. Start a new Codex session.
-3. Check it loaded, without spending a model call: `codex debug prompt-input | grep -o -- '- nk-evidence-audit[a-z0-9:-]*' | sort -u` prints `- nk-evidence-audit:nk-evidence-audit:`. Codex adds the `nk-evidence-audit:` prefix because this repository also carries a Claude Code plugin manifest. Ask for the task and the skill triggers on its own, or type `$` and pick it from the list.
+3. Check it loaded, without spending a model call: `codex debug prompt-input | grep -o -- '- nk-clean-list[a-z0-9:-]*' | sort -u` prints `- nk-clean-list:nk-clean-list:`. Codex adds the `nk-clean-list:` prefix because this repository also carries a Claude Code plugin manifest. Ask for the task and the skill triggers on its own, or type `$` and pick it from the list.
 
 Every skill's own README repeats these steps with its own name.
 
@@ -142,10 +145,10 @@ Every skill except nk-git-guardrail-hook (a Claude Code hook) is also a Codex pl
 
 ```bash
 codex plugin marketplace add NickkkLian/nickkk-skills
-codex plugin add nk-evidence-audit@nickkk-skills
+codex plugin add nk-clean-list@nickkk-skills
 ```
 
-Check it loaded, without spending a model call: `codex debug prompt-input | grep -o -- '- nk-evidence-audit:nk-evidence-audit'`. `codex plugin list` shows every skill in the marketplace. The plugin copies live in `plugins/` here and are generated from the skill repositories; in them the command paths read `<skill-dir>`, which the agent replaces with the skill folder's path.
+Check it loaded, without spending a model call: `codex debug prompt-input | grep -o -- '- nk-clean-list:nk-clean-list'`. `codex plugin list` shows every skill in the marketplace. The plugin copies live in `plugins/` here and are generated from the skill repositories; in them the command paths read `<skill-dir>`, which the agent replaces with the skill folder's path.
 
 Other agents: see [docs/other-agents.md](docs/other-agents.md).
 
@@ -153,8 +156,8 @@ Other agents: see [docs/other-agents.md](docs/other-agents.md).
 
 | Agent | Tested | What was checked |
 |---|---|---|
-| Claude Code (CLI 2.1.173, macOS) | 13 of 14 | In a fresh project with an isolated Claude config, inside a macOS sandbox that blocked reading the tester's ~/.claude folder (settings, session history, memory), Desktop, Documents and Downloads, SSH keys and git identity, a plain request that never names the skill triggered it and it ran its bundled script. The route 2 plugin commands were also run from a shell with an isolated config for 13 of 14 skills: marketplace add, install, list. |
-| OpenAI Codex CLI (tested versions recorded in each skill’s README) | 13 of 14 | 13 of 14 skills: a plain request that never names the skill triggered it and it ran its bundled script. 10 are a plain yes. Partly: nk-git-guardrail-hook, nk-deck, nk-explorer (see each README for why). Not run yet: nk-two-brain. |
+| Claude Code (CLI 2.1.173, macOS) | 8 of 8 | In a fresh project with an isolated Claude config, inside a macOS sandbox that blocked reading the tester's ~/.claude folder (settings, session history, memory), Desktop, Documents and Downloads, SSH keys and git identity, a plain request that never names the skill triggered it and it ran its bundled script. The route 2 plugin commands were also run from a shell with an isolated config for 8 of 8 skills: marketplace add, install, list. |
+| OpenAI Codex CLI (tested versions recorded in each skill’s README) | 8 of 8 | 8 of 8 skills: a plain request that never names the skill triggered it and it ran its bundled script. 5 are a plain yes. Partly: nk-git-guardrail-hook, nk-deck, nk-explorer (see each README for why). |
 | Cursor, Gemini CLI | no | Not tested. Their documentation says both read `~/.agents/skills`, the folder route 4 clones into; Gemini CLI asks before it activates a skill. |
 
 Each skill's README has its own row with what that run did.
