@@ -4,24 +4,8 @@
     "name": "Nick Lian",
     "url": "https://github.com/NickkkLian"
   },
-  "description": "Agent skills. Some make something you can open and check (a one-page data report, a financial model, a data tool, a slide deck); the others stop an AI coding agent's \"done, tested, safe\" from being taken on faith: evidence bundles, breakable checks, guardrails and handoff discipline.",
+  "description": "Eight agent skills. Most of them make something you can open and check: a financial model, a data tool, a page that explains a formula, a clean contact list, a slide deck, a page for posting to X. One compares a program's output before and after a change, and one is a hook that stops risky git and shell commands. Six archived skills stand at the end; they still install, but get no more updates.",
   "plugins": [
-    {
-      "name": "nk-evidence-audit",
-      "source": {
-        "source": "github",
-        "repo": "NickkkLian/nk-evidence-audit"
-      },
-      "description": "Turn \"done, fixed, tested\" into evidence a second agent judges.",
-      "version": "0.1.4",
-      "license": "MIT",
-      "category": "productivity",
-      "tags": [
-        "evidence",
-        "audit",
-        "verification"
-      ]
-    },
     {
       "name": "nk-git-guardrail-hook",
       "source": {
@@ -36,22 +20,6 @@
         "git",
         "hook",
         "guardrail"
-      ]
-    },
-    {
-      "name": "nk-indent-guard",
-      "source": {
-        "source": "github",
-        "repo": "NickkkLian/nk-indent-guard"
-      },
-      "description": "Stop a one-line edit to a JSON or YAML data file from re-indenting the whole file and burying the real change in a 400-line diff.",
-      "version": "0.1.5",
-      "license": "MIT",
-      "category": "productivity",
-      "tags": [
-        "json",
-        "yaml",
-        "diff"
       ]
     },
     {
@@ -70,22 +38,6 @@
       ]
     },
     {
-      "name": "nk-rewrite-coverage",
-      "source": {
-        "source": "github",
-        "repo": "NickkkLian/nk-rewrite-coverage"
-      },
-      "description": "Check what a document rewrite lost.",
-      "version": "0.2.2",
-      "license": "MIT",
-      "category": "productivity",
-      "tags": [
-        "documents",
-        "rewrite",
-        "coverage"
-      ]
-    },
-    {
       "name": "nk-design",
       "source": {
         "source": "github",
@@ -99,38 +51,6 @@
         "design-system",
         "dashboard",
         "provenance"
-      ]
-    },
-    {
-      "name": "nk-data-story",
-      "source": {
-        "source": "github",
-        "repo": "NickkkLian/nk-data-story"
-      },
-      "description": "Turn a CSV or Excel file into a one-page data report whose headline is the conclusion and where every figure states its denominator, window and filter.",
-      "version": "0.1.10",
-      "license": "MIT",
-      "category": "data",
-      "tags": [
-        "data",
-        "report",
-        "csv"
-      ]
-    },
-    {
-      "name": "nk-post-kit",
-      "source": {
-        "source": "github",
-        "repo": "NickkkLian/nk-post-kit"
-      },
-      "description": "Turn a finished repository, tool or skill into a set of posts a person publishes by hand \u2014 a short X post, a 400\u2013800 word build log, a 5\u201310 minute video script, a 60\u201390 second vertical cut, a GIF recording script, and a Chinese Xiaohongshu version \u2014 every claim traced to a file or a real run, with a gate that blocks invented numbers, superlatives, private names and contact details.",
-      "version": "0.2.5",
-      "license": "MIT",
-      "category": "productivity",
-      "tags": [
-        "launch",
-        "social",
-        "gif"
       ]
     },
     {
@@ -182,23 +102,6 @@
       ]
     },
     {
-      "name": "nk-two-brain",
-      "source": {
-        "source": "github",
-        "repo": "NickkkLian/nk-two-brain"
-      },
-      "description": "Run a coding task through two different AI agents with proof at the end: Claude writes a handoff package (goal, boundaries as orders, what the builder cannot see, acceptance checks kept from the builder), OpenAI Codex builds it in a fresh clone, the acceptor re-runs its own checks (including one with the code broken on purpose), a separate model run that did no building judges each claim from the evidence alone with exactly three verdicts (supported, not supported, insufficient), and a post draft is written from the run's files.",
-      "version": "0.1.3",
-      "license": "MIT",
-      "category": "productivity",
-      "tags": [
-        "codex",
-        "delegation",
-        "evidence",
-        "multi-agent"
-      ]
-    },
-    {
       "name": "nk-x-post-desk",
       "source": {
         "source": "github",
@@ -229,6 +132,103 @@
         "deduplication",
         "csv",
         "xlsx"
+      ]
+    },
+    {
+      "name": "nk-two-brain",
+      "source": {
+        "source": "github",
+        "repo": "NickkkLian/nk-two-brain"
+      },
+      "description": "Archived in December 2026, gets no more updates. Run a coding task through two different AI agents with proof at the end: Claude writes a handoff package (goal, boundaries as orders, what the builder cannot see, acceptance checks kept from the builder), OpenAI Codex builds it in a fresh clone, the acceptor re-runs its own checks (including one with the code broken on purpose), a separate model run that did no building judges each claim from the evidence alone with exactly three verdicts (supported, not supported, insufficient), and a post draft is written from the run's files.",
+      "version": "0.1.3",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": [
+        "codex",
+        "delegation",
+        "evidence",
+        "multi-agent"
+      ]
+    },
+    {
+      "name": "nk-post-kit",
+      "source": {
+        "source": "github",
+        "repo": "NickkkLian/nk-post-kit"
+      },
+      "description": "Archived in December 2026, gets no more updates. Turn a finished repository, tool or skill into a set of posts a person publishes by hand \u2014 a short X post, a 400\u2013800 word build log, a 5\u201310 minute video script, a 60\u201390 second vertical cut, a GIF recording script, and a Chinese Xiaohongshu version \u2014 every claim traced to a file or a real run, with a gate that blocks invented numbers, superlatives, private names and contact details.",
+      "version": "0.2.5",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": [
+        "launch",
+        "social",
+        "gif"
+      ]
+    },
+    {
+      "name": "nk-data-story",
+      "source": {
+        "source": "github",
+        "repo": "NickkkLian/nk-data-story"
+      },
+      "description": "Archived in December 2026, gets no more updates. Turn a CSV or Excel file into a one-page data report whose headline is the conclusion and where every figure states its denominator, window and filter.",
+      "version": "0.1.10",
+      "license": "MIT",
+      "category": "data",
+      "tags": [
+        "data",
+        "report",
+        "csv"
+      ]
+    },
+    {
+      "name": "nk-evidence-audit",
+      "source": {
+        "source": "github",
+        "repo": "NickkkLian/nk-evidence-audit"
+      },
+      "description": "Archived in December 2026, gets no more updates. Turn \"done, fixed, tested\" into evidence a second agent judges.",
+      "version": "0.1.4",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": [
+        "evidence",
+        "audit",
+        "verification"
+      ]
+    },
+    {
+      "name": "nk-rewrite-coverage",
+      "source": {
+        "source": "github",
+        "repo": "NickkkLian/nk-rewrite-coverage"
+      },
+      "description": "Archived in December 2026, gets no more updates. Check what a document rewrite lost.",
+      "version": "0.2.2",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": [
+        "documents",
+        "rewrite",
+        "coverage"
+      ]
+    },
+    {
+      "name": "nk-indent-guard",
+      "source": {
+        "source": "github",
+        "repo": "NickkkLian/nk-indent-guard"
+      },
+      "description": "Archived in December 2026, gets no more updates. Stop a one-line edit to a JSON or YAML data file from re-indenting the whole file and burying the real change in a 400-line diff.",
+      "version": "0.1.5",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": [
+        "json",
+        "yaml",
+        "diff"
       ]
     }
   ]
