@@ -319,7 +319,27 @@ PHONE_FORMS = [re.compile(form) for form in (
     r'(?:86[- ])?1[3-9]\d[- ]\d{4}[- ]\d{4}')]                        # 138 0013 8000
 # Accents are folded first: Téléphone, Teléfono, Móvil. Not phonetic.
 PHONE_WORDS = re.compile(r'phone(?!t)|telefon|(?<![a-z])(?:tele?|cell|mobiles?|movil|portable|handy|whatsapp)(?![a-z])|电话|電話|手机|手機|联系方式|聯繫方式')
+# A phone word wins over an id word. Beside a date word the values decide. 工作时间 is office hours, not a date.
+DATE_WORDS = re.compile(r'(?<![a-z])(?:dates?|timestamp)(?![a-z])|日期|(?<!工作|办公|辦公|上班)(?:时间|時間)')
+# 20261201, 20261201143000, 01122026, 12/01/2026 and the day number of a date cell, 46357.5; DATES has the other forms.
+WRITTEN_DATE = re.compile(r'(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:[01]\d|2[0-3])?(?:[0-5]\d){0,2}'
+                          r'|(?:(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?:19|20)\d\d'
+                          r'|\d{1,4}/\d\d?/\d{1,4}|\d{4}年\d\d?月\d\d?日|[2-5]\d{4}(?:\.\d+)?')
+ID_WORDS = re.compile(r'(?<![a-z])(?:ids?|(?:order|member|customer|account|user)id|sku|upc|zip(?:code)?|postal|post[\W_]?code|tracking|invoice)(?![a-z])'
+                      r'|(?<![a-z])(?:order|member|membership|account)[\W_]*(?:no|nr|number|#)(?![a-z])')
+OTHER_PERSON = re.compile(r'(?<!non)(?<!non[\W_])emergency(?!\W+(?:medicine|services?|department|dept|rooms?|ward)\W*$)|next[\W_]*of[\W_]*kin|(?<!非)(?:紧急|緊急)')
+OTHER_CONTACT = 'emergency contact, not this person; not used'
 UNUSED_PHONES = 'values look like phones but may be ids or amounts under this heading; not used'
+
+
+def heading_words(label):
+    """Folded heading with joined words apart: PhoneVerifiedDate, OrderID."""
+    return fold(re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', nfkc(label)))
+
+
+def written_date(value):
+    text = re.sub(r'(?:T|\s)\s*\d\d?:\d\d.*$', '', identifier_text(value).strip())
+    return bool(WRITTEN_DATE.fullmatch(text) or DATES.fullmatch(text))
 
 
 def written_as_phone(value):
@@ -539,14 +559,16 @@ def read_source(path, encoding=None):
         sheets = read_xlsx(data)
     elif path.suffix.lower() in ('.csv', '.tsv'):
         text, enc = decode_csv(data, encoding)
+        # The ; of ;ext=12 belongs to a phone. Hide it from the guess only.
+        guess = re.sub(r';(?=\s*ext\s*=)', ' ', text, flags=re.I)
         try:
-            dialect = csv.Sniffer().sniff(text[:65536], delimiters=',;\t')
+            dialect = csv.Sniffer().sniff(guess[:65536], delimiters=',;\t')
             delimiter = dialect.delimiter
         except csv.Error:
             # Titles above the header confuse Sniffer. Score consistent row widths.
             choices = []
             for sep in (',', ';', '\t'):
-                parsed = list(csv.reader(io.StringIO(text, newline=''), delimiter=sep))
+                parsed = list(csv.reader(io.StringIO(guess, newline=''), delimiter=sep))
                 sizes = collections.Counter(len(r) for r in parsed if len(r) > 1)
                 choices.append((max(sizes.values(), default=0), sep))
             delimiter = max(choices)[1] if any(x[0] for x in choices) else ','
@@ -696,6 +718,38 @@ def infer_column_roles(values, header_values, labels):
     return mapping, evidence
 
 
+def leave_out(sheet, end, mapping, labels):
+    """Take ids, dates and somebody else's contact out of a finished mapping, so that no other column gets another role."""
+    rows, used = sheet['values'][end:], list(mapping)
+    def known(row):
+        return sum(key(v) in HEADER_MAP for v in row)
+    # A title or the first contact can be taken for the header; then the real headings stand below or above it.
+    best = max(sheet['values'][:end + 50], key=known, default=labels)
+    headings = best if known(best) > max(1, known(labels)) else labels
+    for column, item in enumerate(sheet['column_role_evidence']):
+        label, heading = (str(row[column]) if column < len(row) else '' for row in (labels, headings))
+        words = heading_words(heading if present(heading) else label)
+        phone_word = PHONE_WORDS.search(words)
+        sample = [row[column] for row in rows if column < len(row) and present(row[column])
+                  and not header_kind(row[column]) and key(row[column]) != key(label)][:200]
+        shapes = [value_shapes(value) for value in sample]
+        like_phones = sum('phone' in shape for shape in shapes)
+        if OTHER_PERSON.search(words):
+            used[column] = None
+            reason = OTHER_CONTACT if any(shape & {'phone', 'email'} for shape in shapes) else 'no supported role'
+        elif phone_word and DATE_WORDS.search(words) and 2 * sum(map(written_date, sample)) > len(sample):
+            # Phones between the dates are not used either, but not in silence.
+            reason = UNUSED_PHONES if any('phone' in shape and not written_date(value) for shape, value in zip(shapes, sample)) else 'dates; not used'
+        elif ID_WORDS.search(words) and not phone_word and (mapping[column] == 'phone' or 2 * like_phones >= len(sample) > 0):
+            reason = UNUSED_PHONES if 2 * sum(map(written_as_phone, sample)) >= like_phones > 0 else 'ids; not used'
+        else:
+            continue
+        if used[column] == 'phone':
+            used[column] = None
+        item.update(role=used[column], reason=reason)
+    return used
+
+
 def find_header(sheet, override=None):
     values = sheet['values']
     if not values:
@@ -787,31 +841,37 @@ def shared(a, b):
     return evidence
 
 
-def build_audit(paths, encoding=None, header_row=None):
+def build_audit(paths, encoding=None, header_row=None, every_column=False):
     if len({p.name for p in paths}) != len(paths):
         raise Refused('Input basenames must be distinct so file/row references stay unambiguous. Use separate runs or distinctly named copies.')
     sources, rows, originals, warnings = [], [], [], []
+    left_out = False
     for path in paths:
         data, sheets = read_source(path, encoding)
         digest = hashlib.sha256(data).hexdigest()
         originals.append({'file': path.name, 'sha256': digest, 'base64': base64.b64encode(data).decode('ascii')})
         for sheet in sheets:
             end, mapping, labels = find_header(sheet, header_row)
+            used = mapping if every_column else leave_out(sheet, end, mapping, labels)
+            left_out = left_out or used != mapping
             source = {'file': path.name, 'sha256': digest, 'header_rows': list(range(1, end + 1)),
-                      'headers': labels, 'column_roles': mapping,
+                      'headers': labels, 'column_roles': used,
                       'column_role_evidence': sheet['column_role_evidence'],
                       'original_header_values': sheet['values'][:end]}
-            if sheet['values'] and not any(role in ('name', 'first', 'last') for role in mapping):
+            if sheet['values'] and not any(role in ('name', 'first', 'last') for role in used):
                 source_name = path.name + (' / ' + sheet['sheet'] if 'sheet' in sheet else '')
                 warnings.append({'file': path.name, **({'sheet': sheet['sheet']} if 'sheet' in sheet else {}),
                                  'code': 'missing_name_column',
                                  'message': 'No name column found in ' + source_name + '; person matching is unavailable. Review the column roles before relying on merges.'})
             for item in sheet['column_role_evidence']:
-                if item['reason'] == UNUSED_PHONES:
+                if item['reason'] in (UNUSED_PHONES, OTHER_CONTACT):
                     heading = labels[item['column'] - 1] if item['column'] <= len(labels) else ''
+                    code, message = {
+                        UNUSED_PHONES: ('unused_phone_column', 'Column %d (%s) in %s looks like phone numbers but was not used: under this heading they may be ids or amounts. If they are phones, rename the column to Phone and run again.'),
+                        OTHER_CONTACT: ('other_person_column', 'Column %d (%s) in %s was not used: it holds an emergency contact, not this person. Every value is kept in Original rows.')}[item['reason']]
                     warnings.append({'file': path.name, **({'sheet': sheet['sheet']} if 'sheet' in sheet else {}),
-                                     'code': 'unused_phone_column', 'column': item['column'],
-                                     'message': 'Column %d (%s) in %s looks like phone numbers but was not used: under this heading they may be ids or amounts. If they are phones, rename the column to Phone and run again.' % (
+                                     'code': code, 'column': item['column'],
+                                     'message': message % (
                                          item['column'], '"' + str(heading).strip() + '"' if present(heading) else 'no heading',
                                          path.name + (' / ' + sheet['sheet'] if 'sheet' in sheet else ''))})
             for k in ('sheet', 'encoding', 'delimiter', 'merged_cells', 'styles_xml', 'date1904'):
@@ -823,7 +883,7 @@ def build_audit(paths, encoding=None, header_row=None):
                        'cell_metadata': sheet['cell_metadata'].get(i, [])}
                 if 'sheet' in sheet:
                     row['sheet'] = sheet['sheet']
-                clean, info, e, p, issues, is_contact, plus = normalize_row(values, mapping)
+                clean, info, e, p, issues, is_contact, plus = normalize_row(values, used)
                 row.update(cleaned=clean, changes=[], issues=issues)
                 recognized = [(j, header_kind(v)) for j, v in enumerate(values) if str(v).strip()]
                 repeats = sum(kind is not None and j < len(mapping) and kind == mapping[j] for j, kind in recognized)
@@ -844,6 +904,8 @@ def build_audit(paths, encoding=None, header_row=None):
     contacts = [r for r in rows if r['disposition'] == 'kept']
     if len(contacts) > 6000:
         raise Refused('This version supports at most 6,000 contact rows per run (pairwise review). Split the export into smaller runs.')
+    # Reading less must never join more: rows that stay apart with every column read stay apart here too.
+    together = {(r['file'], r.get('sheet'), r['row']): r.get('record') for r in build_audit(paths, encoding, header_row, True)['rows']} if left_out else {}
     edges = collections.defaultdict(set)
     candidates = {}
     for i, a in enumerate(contacts):
@@ -851,12 +913,15 @@ def build_audit(paths, encoding=None, header_row=None):
             b = contacts[j]
             relation = name_relation(a['_name'], b['_name'])
             evidence = shared(a, b)
-            if relation == 'same' and evidence:
+            apart = left_out and len({together[r['file'], r.get('sheet'), r['row']] for r in (a, b)}) > 1
+            if relation == 'same' and evidence and not apart:
                 edges[i].add(j)
                 edges[j].add(i)
             reason = None
             if relation == 'same' and not evidence:
                 reason = same_name_reason(a['_name'], b['_name']) + '; no shared email or phone (R4)'
+            elif relation == 'same' and apart:
+                reason = same_name_reason(a['_name'], b['_name']) + '; shared ' + ' and '.join(evidence) + '; not joined, because a column that was left out speaks against it'
             elif evidence and relation in ('compatible', 'unknown'):
                 reason = 'shared ' + ' and '.join(evidence) + '; names ' + (
                     'compatible but not the same (R2)' if relation == 'compatible' else
@@ -1664,6 +1729,59 @@ def selftest():
                 require(emails(value) == (['mira@example.com'], []), ascii(value) + ' became ' + repr(emails(value)))
             require(emails('"mira@example.com')[1], 'a single quote mark was dropped')
         check('quotes around a whole email address are removed', quoted_emails)
+        def other_headings():
+            def pair(label, value):
+                return sample('other-heading', [['Name', 'Email', label], ['John Smith', 'john.a@example.com', value], ['John Smith', 'john.b@example.org', value]])
+            for label, value, codes in (('SKU', '604-555-0134', ['unused_phone_column']), ('Order ID', '6045550134', []), ('Mobile Opt-in Date', '20261201', []),
+                                        ('Mobile Opt-in Date', '2026-12-01', []), ('Emergency Contact Phone', '604-555-0134', ['other_person_column']),
+                                        ('Emergency Contact Email', 'ann@example.com', ['other_person_column'])):
+                a = pair(label, value)
+                require(a['counts']['merged'] == 0 and a['counts']['uncertain_pairs'] == 1, label + ' ' + value + ' joined two people')
+                require([w['code'] for w in a['warnings']] == codes and not a['values_needing_review'], label + ' ' + value + ': ' + repr(a['warnings']))
+                require(all(value not in r['values']['emails'] and not r['values']['phones'] for r in a['records']), label + ' reached the clean contact')
+            require(pair('Emergency Contact Phone', '604-555-0134')['warnings'][0]['message'] == 'Column 3 ("Emergency Contact Phone") in other-heading.csv was not used: '
+                    'it holds an emergency contact, not this person. Every value is kept in Original rows.')
+            require(pair('Order Phone', '604-555-0134')['counts']['merged'] == 1, 'Order Phone was not used as a phone')
+            a = sample('only-extensions', [['Phone'], ['604-555-0134;ext=12'], ['604-555-0135;ext=7']])
+            require([r['values']['phones'] for r in a['records']] == [['6045550134 x12'], ['6045550135 x7']], 'extensions were cut off')
+        check("ids, dates and emergency contacts are not this person's phone; ;ext= is no separator", other_headings)
+        def ordinary_headings():
+            # A title or a group above the header is not the heading of a column; a date word beside real phones does not hide them.
+            for rows, phone in (([['Department:', 'Emergency Medicine', ''], ['Name', 'Email', 'Phone'], ['John Smith', 'john@example.com', '604-555-0134'], ['John Smith', 'john@example.com', '604 555 0134']], ['6045550134']),
+                                ([['', 'Emergency contact', '', ''], ['Member', 'Name', 'Phone', 'Email'], ['John Smith', 'Ann Smith', '778-555-0101', 'john@example.com'], ['John Smith', 'Ann Smith', '778-555-0102', 'john@example.com']], ['7785550101', '7785550102']),
+                                ([['姓名', '联系电话（工作时间）'], ['王雨婷', '13800138000'], ['王雨婷', '13800138000']], ['13800138000']),
+                                ([['Name', 'Mobile (date updated)'], ['John Smith', '6045550134'], ['John Smith', '6045550134']], ['6045550134']),
+                                ([['Name', 'Non-emergency phone'], ['John Smith', '604-555-0134'], ['John Smith', '604-555-0134']], ['6045550134'])):
+                a = sample('ordinary-heading', rows)
+                require(a['counts']['merged'] == 1 and a['records'][0]['values']['phones'] == phone and not a['warnings'], repr(rows[:2]) + ': ' + repr(a['sources'][0]['column_roles']))
+            a = sample('title-as-header', [['Department:', 'Emergency Medicine', '', ''], ['Name', 'Email', 'Phone', 'Address 1'],
+                ['John Smith', 'john@example.com', '604-555-0134', '1 Elm St'], ['John Smith', 'john@example.com', '', '1 Elm St']])
+            require(a['counts']['merged'] == 1 and not a['warnings'], 'a title taken for the header hid the emails')
+        check('a title, a group heading or a date word does not hide real phones', ordinary_headings)
+        def left_out_columns():
+            a = sample('class', [['Child', 'Teacher', 'Emergency Contact', 'Parent Phone'], ['Mia', 'Ann Cole', 'Rosa Roe', '604-555-0134'], ['Leo', 'Ann Cole', 'Rosa Roe', '604-555-0134']])
+            require(a['counts']['merged'] == 0 and a['sources'][0]['column_roles'] == [None, None, None, 'phone'], 'the teacher became the name of two children')
+            a = sample('two-relatives', [['姓名', '手机', '紧急联系人'], ['王雨婷', '13800138000', '李明'], ['王雨婷', '13800138000', '周子墨']])
+            require(a['counts']['merged'] == 0 and 'left out speaks against it' in a['uncertain'][0]['reason'], 'leaving a column out joined two rows: ' + repr(a['uncertain']))
+            import random
+            pick = random.Random(12)
+            people, phones_, mails = ['Ann Cole', 'Rosa Roe', 'Tom Vale'], ['604-555-0134', '604-555-0135'], ['a@example.com', 'b@example.com']
+            kinds = [(('Name', 'Child', 'Teacher', 'Coach', 'Owner', '姓名', '老师'), people + ['王雨婷', '李明']), (('First name', 'Last name', 'Child', '名', '姓'), ['Mia', 'Leo', 'Cole']),
+                     (('Email', '邮箱'), mails), (('Phone', 'Parent Phone', '手机'), phones_), (('Company', '公司'), ['Pike Ltd', 'Harbour Studio'])]
+            out = [(('Emergency Contact', 'Next of kin', '紧急联系人'), people + ['王雨婷', '李明']), (('Emergency Phone', '紧急电话', 'Member No'), phones_), (('Emergency Email',), mails),
+                   (('Mobile Opt-in Date',), ['20261201', '20261202'])]
+            for number in range(150):
+                columns = [(pick.choice(heads), cells, False) for heads, cells in pick.choices(kinds, k=pick.randint(2, 4))]
+                columns += [(pick.choice(heads), cells, True) for heads, cells in pick.choices(out, k=pick.randint(1, 2))]
+                pick.shuffle(columns)
+                path = folder / ('left-out-%d.csv' % number)
+                with path.open('w', encoding='utf-8', newline='') as f:
+                    csv.writer(f).writerows([[c[0] for c in columns]] + [[pick.choice(c[1] + ['']) for c in columns] for _ in range(5)])
+                a, every = build_audit([path]), build_audit([path], every_column=True)
+                roles = [[role for role, c in zip(x['sources'][0]['column_roles'], columns) if not c[2]] for x in (a, every)]
+                joined = [{(r['row'], s['row']) for r in x['rows'] for s in x['rows'] if r.get('record') and r.get('record') == s.get('record')} for x in (a, every)]
+                require(roles[0] == roles[1] and joined[0] <= joined[1], path.read_text(encoding='utf-8') + repr(roles))
+        check('a column left out gives no other column a role and joins nobody', left_out_columns)
     for name, ok, error in checks:
         print(('PASS ' if ok else 'FAIL ') + name + (': ' + error if error else ''))
     print('SELFTEST: %d/%d passed' % (sum(ok for _, ok, _ in checks), len(checks)))

@@ -35,6 +35,7 @@ pairs separate. It does not verify identities or deliverability.
    limitation; do not describe zero merges as a completed person deduplication. If it warns that
    a column looks like phone numbers but was not used, tell the user which one and ask
    whether it holds phones; if so, rename it to `Phone` in a copy and run again.
+   If it warns that a column holds an emergency contact, say that this column was not used.
    Report the counted equation, the number of pairs
    to check, and links to `clean.xlsx`, `report.html`, and `audit.json`.
    The report opens its first merge automatically. If no merges occurred, say so.

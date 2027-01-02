@@ -137,7 +137,42 @@ values can be phones and at least half of those are written in a phone form:
 used. If at least half of its values can be phones (bare digits under `Work`, `Number`,
 `Contact`, `Order` or no heading), a warning in the audit, the terminal, the report and
 the workbook Summary names the column and asks to rename it to `Phone` if they are phones.
-Columns with a recognized id, date or note heading give no warning.
+Columns headed with a plain `Date`, `Created`, `Updated`, `Notes`, `Status`, `Country` or `Address`
+give no warning. Another date heading, such as `Opt-in Date`, gives this warning when its values
+are bare digits like `20261201`.
+
+These columns are kept out of phone matching because of their own heading:
+
+| Heading | What happens |
+|---|---|
+| An id: id, order ID, SKU, UPC, zip, postal, postcode, tracking, invoice, or order, member, membership or account with no., number or # | Not used as phones. Plain digits give no warning; values mostly written like phones give the warning above |
+| A phone word and a date word: date, timestamp, 日期, 时间 (`Mobile Opt-in Date`) | The values decide. Not used when more than half of the filled cells are dates: `20261201`, or with separators. The warning above appears only if there are phones between the dates. Otherwise it is a phone column, as in `Mobile (date updated)` or `联系电话（工作时间）` |
+| Somebody else: emergency, next of kin, 紧急 | Phones, emails and names are not used and do not appear in the clean contact. A warning names the column when it holds phones or emails |
+
+A phone word wins over an id word: `Order Phone` and `Mobile No.` are phone columns.
+`Non-emergency phone` is the person's own phone.
+
+These columns are taken out after the role of every column is decided, so leaving one out gives
+no other column a new role. Rows that would stay apart with every column read stay apart
+without it too; when they now look like one person, the pair is listed as uncertain.
+
+Known limits:
+
+- Only the column's own heading, in the last heading row, decides. A group heading
+  `Emergency contact` above `Name` and `Phone` is not seen, so these columns are used like the
+  person's own; rename them to `Emergency name` and `Emergency phone` first.
+- `Parent Phone` and `Guardian Phone` are used like any phone, because in a school list they
+  are often the only one; rename the column if they should not match.
+- `Mobile Updated` is read as a phone column, so `20261201` under it counts as a phone: the
+  heading may as well mean the new number. Times written as one long number of seconds
+  (`1796115600`) are not recognized as dates either.
+- Under `Phone (date updated)`, eight-digit phones that can be read as dates (`20281201`) count
+  as dates, so a column made up mostly of them is not used and gives no warning.
+- If a title or the first contact is taken for the header row, a heading such as `Emergency phone`
+  can be missed. Check the header rows in the audit and use `--header-row N`.
+- The id, date and emergency words are English and Chinese only.
+- If real phones stand under `Member No`, rename the column to `Phone`; for plain digits there
+  is no warning.
 
 Name/organisation shapes and adjacent name parts supply remaining roles. Recognized auxiliary fields
 such as IDs, notes, dates and countries are excluded from contact-role inference.

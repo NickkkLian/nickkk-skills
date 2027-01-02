@@ -124,7 +124,7 @@
         "repo": "NickkkLian/nk-clean-list"
       },
       "description": "Reconcile messy CSV or XLSX contact exports into a clean workbook, an offline HTML report, and a row-by-row JSON audit.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "license": "MIT",
       "category": "productivity",
       "tags": [
